@@ -1,5 +1,6 @@
 import { DisplayScreen } from './DisplayScreen';
 import PM5540 from '#lib/assets/PM5540.png';
+import type { DataChangeEvent } from '#lib/classes/api/DashboardData.ts';
 
 export class TestScreen extends DisplayScreen {
   private image: HTMLImageElement = new Image();
@@ -23,5 +24,9 @@ export class TestScreen extends DisplayScreen {
 
   public release(): void {
     this.image.removeEventListener('load', this.renderOnLoad);
+  }
+
+  public onDataChange(_: DataChangeEvent): void {
+    return;
   }
 }
