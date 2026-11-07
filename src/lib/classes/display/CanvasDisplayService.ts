@@ -1,5 +1,5 @@
 import type { ScreenContext } from '../data/ScreenContext';
-import type { DashboardData } from '../api/DashboardData';
+import type { DashboardData, DataChangeEvent } from '../api/DashboardData';
 import { DisplayService } from './DisplayService';
 import { screens } from './screens';
 import { DisplayScreen } from './screens/DisplayScreen';
@@ -58,5 +58,9 @@ export class CanvasDisplayService extends DisplayService {
     }
     this.currentScreen = new ScreenClass(this.source, this.dashboardData, this.screenContext);
     this.currentScreen.render();
+  }
+
+  onDataChange(changeEvent: DataChangeEvent): void {
+    this.currentScreen?.onDataChange(changeEvent);
   }
 }

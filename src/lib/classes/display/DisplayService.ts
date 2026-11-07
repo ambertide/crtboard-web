@@ -1,3 +1,5 @@
+import type { DataChangeEvent } from '../api/DashboardData';
+
 export abstract class DisplayService {
   /** Start sampling the registered sampling source. */
   abstract startSampling(ms: number): void;
@@ -13,4 +15,11 @@ export abstract class DisplayService {
    * Switch to displayed screen to a new screen
   */
   abstract switchScreen(screen: string): void;
+
+  /**
+   * Can be passed as to process change events
+   *
+   * @param changeEvent Change event to process
+   */
+  abstract onDataChange(changeEvent: DataChangeEvent): void;
 }

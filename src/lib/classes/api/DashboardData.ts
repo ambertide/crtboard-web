@@ -29,3 +29,43 @@ export type DashboardData = {
     cols: Column[]
   }
 };
+
+type GitRepoAdd = {
+  type: 'git/add_repo'
+  data: {
+    repo: Repo
+  }
+};
+
+type GitRepoRemove = {
+  type: 'git/remove_repo'
+  data: {
+    name: string
+  }
+};
+
+type GitBranchSwitch = {
+  type: 'git/switch'
+  data: {
+    name: string
+    branch: string
+  }
+};
+
+type GitOpenPRChange = {
+  type: 'git/pr_count_change'
+  data: {
+    repoName: string
+    newPrCount: number
+  }
+};
+
+type AsanaTaskCountUpdate = {
+  type: 'asana/task_count_update'
+  data: {
+    columnName: string
+    taskCount: number
+  }
+};
+
+export type DataChangeEvent = GitRepoAdd | GitRepoRemove | GitBranchSwitch | GitBranchSwitch | GitOpenPRChange | AsanaTaskCountUpdate;
