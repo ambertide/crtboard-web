@@ -1,18 +1,18 @@
 import type { ScreenContext } from '#lib/classes/data/ScreenContext.ts';
-import type { DashboardData } from '#lib/classes/api/DashboardData.ts';
+import type { DashboardData, DataChangeEvent } from '#lib/classes/api/DashboardData.ts';
 
 type ZoneBase = {
-  x: number
-  y: number
-  offsetX: number
-  offsetY: number
   name: string
+  /** Colours to swap between */
+  swapBetween: string[]
+
 };
 
 type Zone = {
   active: boolean
-  zoneRealColour: (typeof DisplayScreen['colors'])[keyof typeof DisplayScreen['colors']]
-  zoneCurrentColour: (typeof DisplayScreen['colors'])[keyof typeof DisplayScreen['colors']]
+  /** Colour to settle on */
+  settleOn: string
+  currentActiveColour: string
   swappedColourNTimes: number
 } & ZoneBase;
 
@@ -82,73 +82,78 @@ export abstract class DisplayScreen {
     ];
   }
 
+  /**
+   * @brief Callback to be executed when the rendered data changes
+   *
+   * @description Callback to be called after an underlying data change
+   * occurs, this function is called after the underlying bound data
+   * object is changed
+   * @param patch Holds the data change event.
+   */
+  public abstract onDataChange(patch: DataChangeEvent): void;
+
+  /**
+   * Register a rectangular zone in the canvas that can be
+   * activated to blink.
+   */
   protected registerZone = (zone: ZoneBase) => {
+    if (this.zones[zone.name]) {
+      return false;
+    }
     this.zones[zone.name] = {
       ...zone,
       active: false,
-      zoneRealColour: '',
-      zoneCurrentColour: '',
       swappedColourNTimes: 0,
+      settleOn: zone.swapBetween[0],
+      currentActiveColour: zone.swapBetween[0],
     };
   };
 
-  protected activateZone = (name: string, currentColour: string) => {
+  /**
+   * Remove a registered zone, if it exists.
+   */
+  protected evictZone = (name: string) => {
+    if (Object.prototype.hasOwnProperty.call(this.zones, name)) {
+      delete (this.zones.name);
+      return true;
+    }
+    return false;
+  };
+
+  protected activateZone = (name: string, settleOn: string) => {
     const zone = this.zones[name];
     if (zone) {
-      zone.zoneCurrentColour = currentColour;
-      zone.zoneRealColour = currentColour;
+      zone.settleOn = settleOn;
       zone.swappedColourNTimes = 0;
       zone.active = true;
     }
   };
 
-  private currentColour = () => {
-    const shouldBeGray400 = ((Date.now() >> 10) & 0b1) === 1;
-    return shouldBeGray400 ? DisplayScreen.colors['gray-400'] : DisplayScreen.colors['gray-50'];
-  };
-
-  private convertColor = (hex: string) => {
-    const colours = [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)];
-    return colours.map(h => Number.parseInt(h, 16));
-  };
-
-  private swapColoursInZone = ({ zoneCurrentColour, x, y, offsetX, offsetY }: Zone, to: string) => {
-    const imageData = this.ctx.getImageData(x, y, offsetX, offsetY);
-    const [toR, toG, toB] = this.convertColor(to);
-    const [currR, currG, currB] = this.convertColor(zoneCurrentColour);
-    for (let index = 0; index < imageData.data.length; index += 4) {
-      const [pR, pG, pB] = imageData.data.slice(index, index + 3);
-      if (pR === currR && pG === currG && pB === currB) {
-        imageData.data[index] = toR;
-        imageData.data[index + 1] = toG;
-        imageData.data[index + 2] = toB;
+  /**
+   * Get the active's zone's colour.
+   * @param name name of the active zone
+   * @param fallback fallback colour
+   * @returns
+   */
+  protected getZoneColour = (name: string, fallback: string) => {
+    if (this.zones[name] && this.zones[name].active) {
+      const { swapBetween, settleOn, swappedColourNTimes, currentActiveColour } = this.zones[name];
+      const colourShouldBe = ((Date.now() >> 10) & 0b1) === 1 ? swapBetween[0] : swapBetween[1];
+      if (currentActiveColour !== colourShouldBe) {
+        this.zones[name].currentActiveColour = colourShouldBe;
+        this.zones[name].swappedColourNTimes++;
       }
+      else if (settleOn === currentActiveColour && swappedColourNTimes >= 20) {
+        this.zones[name].active = false;
+        this.zones[name].swappedColourNTimes = 0;
+      }
+      return colourShouldBe;
     }
-    this.ctx.putImageData(imageData, x, y);
+    else {
+      return fallback;
+    }
   };
 
   public render() {
-    const currentColourShouldBe = this.currentColour();
-    for (const zone of Object.values(this.zones)) {
-      if (!zone.active) {
-        // Only switch colours for active zones
-        continue;
-      }
-      if (zone.swappedColourNTimes >= 10 && (zone.zoneCurrentColour === zone.zoneRealColour)) {
-        // If current colour is already inteded colour and we already swapped
-        // 10 times or more, than we should no longer be active.
-        zone.active = false;
-        zone.zoneCurrentColour = '';
-        zone.zoneRealColour = '';
-        zone.swappedColourNTimes = 0;
-        continue;
-      }
-      // Otherwise swap colours if colour is not the intended colour.
-      if (zone.zoneCurrentColour !== currentColourShouldBe) {
-        this.swapColoursInZone(zone, currentColourShouldBe);
-        zone.swappedColourNTimes++;
-        zone.zoneCurrentColour = currentColourShouldBe;
-      }
-    }
   };
 }
