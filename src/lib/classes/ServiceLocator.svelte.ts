@@ -21,6 +21,7 @@ export class ServiceLocator {
     this.displayService = new CanvasDisplayService(canvas, this.serverService.data, this.transmissionService.screenContext);
     // Register callback to pass the screen samples to RPI4.
     this.displayService.registerOnSampleArrive(s => this.transmissionService.transmit(s, 'DRAW'));
+    this.displayService.startSampling(1000 / 25); // ~50Hz
     // Register a connection change handler so that we can keep it reactive.
     this.transmissionService.registerOnConnectionChange((service) => {
       this.transmissionState.isConnected = service.connected;
@@ -30,7 +31,6 @@ export class ServiceLocator {
 
   public async startStreaming(): Promise<void> {
     await this.service('transmission').initialise();
-    this.displayService.startSampling(1000 / 25); // ~50Hz
   }
 
   public service(name: 'transmission'): TransmissionService;
