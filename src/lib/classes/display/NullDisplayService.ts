@@ -1,0 +1,8 @@
+import { DisplayService } from './DisplayService';
+
+export class NullDisplayService extends DisplayService {
+  startSampling(_ms: number) {}
+  stopSampling() {}
+  registerOnSampleArrive(_callback: (sample: Uint8ClampedArray) => void) {};
+  switchScreen(_screen: string) {};
+}
