@@ -12,4 +12,8 @@
     <link rel="icon" href={favicon} />
 </svelte:head>
 
-{@render children()}
+<main
+    class="bg-gray-800 flex items-center justify-center w-full h-full"
+>
+    {@render children()}
+</main>
