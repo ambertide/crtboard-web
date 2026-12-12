@@ -2,9 +2,13 @@
   import Button from '#lib/components/Button.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import { ServiceLocator } from '#lib/classes/ServiceLocator.svelte.ts';
+  import { browser } from '$app/env';
   let locator = $derived(new ServiceLocator());
   // Hostname of the server.
   let [hostname, b64PuK] = $derived.by(() => {
+    if (!browser) {
+      return ['', ''];
+    }
     const params = new URLSearchParams(window.location.search);
     const hostname = params.get('hostname') ?? '';
     const b64PuK = params.get('puk') ?? '';
@@ -12,6 +16,7 @@
   });
   let onClick = $derived(async () => {
     await locator.service('server').pair(hostname, b64PuK);
+    await locator.service('server').getAvailable();
     window.close();
   });
 </script>
