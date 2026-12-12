@@ -46,4 +46,16 @@ export class NullAPIService extends APIService {
       ],
     };
   }
+
+  public async pair(_host: string, _b64EncodedPublicKey: string): Promise<boolean> {
+    return false;
+  }
+
+  public async getAvailable(): Promise<string[]> {
+    return [];
+  }
+
+  public async get(_host: string, _signature?: CryptoKeyPair): Promise<Response> {
+    return new Response(null);
+  }
 }
