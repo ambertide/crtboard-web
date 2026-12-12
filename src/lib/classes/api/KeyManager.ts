@@ -5,7 +5,7 @@ type InterimKeyObject = {
   clientKey: CryptoKeyPair
 };
 
-type KeyObject = {
+export type KeyObject = {
   serverKey: CryptoKey
 } & InterimKeyObject;
 
@@ -47,9 +47,10 @@ export class KeyManager {
         },
       });
       this.db = db;
-      if (!this.db.get('props', 'id')) {
-        await this.db?.put('props', { key: 'id', value: crypto.randomUUID() });
-        await this.db?.put('props', { key: 'created', value: new Date().toISOString() });
+      console.log(await this.db.get('props', 'id'));
+      if (!(await this.db.get('props', 'id'))) {
+        await this.db?.put('props', { key: 'id', value: crypto.randomUUID() }, 'id');
+        await this.db?.put('props', { key: 'created', value: new Date().toISOString() }, 'created');
       }
     }
   }
@@ -83,7 +84,7 @@ export class KeyManager {
    */
   public get isHighSecurity(): boolean {
     // @ts-ignore: Experimental in chrome.
-    return crypto.subtle?.supports?.('sign', 'ML-DSA-65');
+    return crypto.subtle?.supports?.('sign', 'ML-DSA-44');
   }
 
   /**
@@ -91,7 +92,7 @@ export class KeyManager {
    * the private key to indexeddb
    */
   private async provisionKeyPair() {
-    const keyPair = await crypto.subtle.generateKey('ML-DSA-65', false, ['sign', 'verify']);
+    const keyPair = await crypto.subtle.generateKey('ML-DSA-44', false, ['sign', 'verify']);
     const publicKeyBytes = new Uint8Array(
       // this whole portion is taken from
       // https://developer.chrome.com/docs/modern-web-guidance/guides/security/digital-signatures
@@ -99,7 +100,7 @@ export class KeyManager {
       await crypto.subtle.exportKey('raw-public', (keyPair as CryptoKeyPair).publicKey),
     );
     return {
-      suite: 'ML-DSA-65',
+      suite: 'ML-DSA-44',
       keyFormat: 'raw-public',
       keyPair,
       publicKeyBytes,
@@ -116,7 +117,10 @@ export class KeyManager {
       keyPair,
     } = await this.provisionKeyPair();
     await this.putInterimKey(hostname, keyPair as CryptoKeyPair);
-    return publicKeyBytes;
+    return {
+      keyPair: keyPair as CryptoKeyPair,
+      publicKeyBytes,
+    };
   }
 
   /**
@@ -124,12 +128,17 @@ export class KeyManager {
    */
   public async importServerKey(hostname: string, b64EncodedPublicKey: string) {
     // @ts-ignore: same as noted.
-    const serverKey = await crypto.subtle.importKey('raw-public', Uint8Array.fromBase64(b64EncodedPublicKey), 'ML-DSA-65', true, ['verify']);
+    const serverKey = await crypto.subtle.importKey('raw-public', Uint8Array.fromBase64(b64EncodedPublicKey, { alphabet: 'base64url' }), 'ML-DSA-44', true, ['verify']);
     await this.promoteInterimKey(hostname, serverKey);
   }
 
   public async getClientID() {
     await this.prepare();
-    return this.db?.get('props', 'id') ?? '';
+    return (await this.db?.get('props', 'id'))?.value ?? '';
+  }
+
+  public async getKeys() {
+    await this.prepare();
+    return (await this.db?.getAll('keys')) ?? [];
   }
 }
