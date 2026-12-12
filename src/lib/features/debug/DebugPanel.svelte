@@ -8,11 +8,11 @@
   }
 
   const { serviceLocator }: Props = $props();
-  const debugValues = $state(serviceLocator.service('api').data);
+  const debugValues = $state(serviceLocator.service('server').data);
 
  $effect(() => {
   const repo = debugValues.git!.repos[0] as Repo;
-  serviceLocator.service('api').update({
+  serviceLocator.service('server').update({
     type: 'git/switch',
     data: {
       name: repo.name,
