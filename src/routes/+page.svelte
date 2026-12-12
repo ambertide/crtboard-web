@@ -10,7 +10,6 @@
 
 <Dashboard bind:canvas={canvas}></Dashboard>
 
-
 {#if locator}
   <DebugPanel serviceLocator={locator}/>
 {/if}
@@ -19,6 +18,6 @@
   <Button variant="delete">Disconnect</Button>
 {:else}
   <Button onclick={() => {
-    locator?.startStreaming()
+    locator?.startStreaming();
   }}>Connect</Button>
 {/if}

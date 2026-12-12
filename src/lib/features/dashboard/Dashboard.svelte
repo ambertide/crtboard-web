@@ -1,9 +1,9 @@
 <script lang="ts">
   interface Props {
-    canvas: HTMLCanvasElement;
+    canvas: HTMLCanvasElement | null
   }
 
-  let { canvas = $bindable(null) } = $props();
+  let { canvas = $bindable(null) }: Props = $props();
 
 </script>
 

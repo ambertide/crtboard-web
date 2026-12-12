@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
+    import type { Snippet } from 'svelte';
 
     interface Props {
       /** Inside content of the dialog */
@@ -20,31 +20,31 @@
       closeOnSecondary?: boolean
     }
 
-    let dialog: HTMLDialogElement
+    let dialog: HTMLDialogElement;
 
     const {
       opener, children,
       primary, onPrimary, closeOnPrimary = true,
       secondary, onSecondary, closeOnSecondary = true,
-    }: Props = $props()
+    }: Props = $props();
 
     const onOpenerPress = $derived(() => {
-      dialog.showModal()
-    })
+      dialog.showModal();
+    });
 
     const onPrimaryButtonPress = $derived(() => {
-      onPrimary?.()
+      onPrimary?.();
       if (closeOnPrimary) {
-        dialog.close()
+        dialog.close();
       }
-    })
+    });
 
     const onSecondaryButtonPress = $derived(() => {
-      onSecondary?.()
+      onSecondary?.();
       if (closeOnSecondary) {
-        dialog.close()
+        dialog.close();
       }
-    })
+    });
 </script>
 
 {@render opener(onOpenerPress)}

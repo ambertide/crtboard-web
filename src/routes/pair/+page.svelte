@@ -1,19 +1,19 @@
 <script lang="ts">
-  import Button from "#lib/components/Button.svelte";
-  import Panel from "#lib/components/Panel.svelte";
+  import Button from '#lib/components/Button.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import { ServiceLocator } from '#lib/classes/ServiceLocator.svelte.ts';
   let locator = $derived(new ServiceLocator());
   // Hostname of the server.
   let [hostname, b64PuK] = $derived.by(() => {
     const params = new URLSearchParams(window.location.search);
-    const hostname = params.get('hostname') ?? ''
-    const b64PuK = params.get('puk') ?? ''
+    const hostname = params.get('hostname') ?? '';
+    const b64PuK = params.get('puk') ?? '';
     return [hostname, b64PuK];
-  })
+  });
   let onClick = $derived(async () => {
-    await locator.service('server').pair(hostname, b64PuK)
+    await locator.service('server').pair(hostname, b64PuK);
     window.close();
-  })
+  });
 </script>
 
 <Panel class="gap-2 w-full max-w-lg">

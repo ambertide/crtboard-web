@@ -1,8 +1,8 @@
 <script module>
-  import { defineMeta } from '@storybook/addon-svelte-csf'
-  import Dropdown from '#lib/components/Dropdown.svelte'
-  import GitIcon from '#lib/assets/icons/IconGitFork.svelte'
-  import GitSlashIcon from '#lib/assets/icons/IconGitForkWithSlash.svelte'
+  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import Dropdown from '#lib/components/Dropdown.svelte';
+  import GitIcon from '#lib/assets/icons/IconGitFork.svelte';
+  import GitSlashIcon from '#lib/assets/icons/IconGitForkWithSlash.svelte';
 
   // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
   const { Story } = defineMeta({
@@ -12,7 +12,7 @@
       backgrounds: { value: 'dark', grid: false },
     },
     tags: ['autodocs'],
-  })
+  });
 </script>
 
 <!-- Standard textual dropdown with no icons -->

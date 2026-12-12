@@ -4,11 +4,13 @@
 	},
 	"editor.formatOnSave": true,
 	"eslint.format.enable": true,
+	"eslint.runtime": "./node_modules/.bin/node",
 	"eslint.validate": [
 		"javascript",
 		"javascriptreact",
 		"typescript",
-		"typescriptreact"
+		"typescriptreact",
+		"svelte"
 	],
 	"[typescript]": {
 		"editor.defaultFormatter": "dbaeumer.vscode-eslint"

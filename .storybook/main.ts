@@ -1,4 +1,4 @@
-import type { StorybookConfig } from '@storybook/sveltekit'
+import type { StorybookConfig } from '@storybook/sveltekit';
 
 const config: StorybookConfig = {
   stories: [
@@ -13,5 +13,5 @@ const config: StorybookConfig = {
     '@storybook/addon-docs',
   ],
   framework: '@storybook/sveltekit',
-}
-export default config
+};
+export default config;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
+    import type { Snippet } from 'svelte';
 
     interface Props {
       value: string
@@ -10,13 +10,13 @@
       class?: string
     }
 
-    let { value = $bindable(''), options, emptyLabel, emptyIcon, selectedIcon, class: additionalClasses = '' }: Props = $props()
-    const id = $props.id()
+    let { value = $bindable(''), options, emptyLabel, emptyIcon, selectedIcon, class: additionalClasses = '' }: Props = $props();
+    const id = $props.id();
 
-    let isEmpty = $derived(value === '')
+    let isEmpty = $derived(value === '');
 
     /** Show the EmptyIcon if empty option is selected */
-    let activeIcon = $derived(isEmpty ? (emptyIcon ?? selectedIcon) : selectedIcon)
+    let activeIcon = $derived(isEmpty ? (emptyIcon ?? selectedIcon) : selectedIcon);
 
 </script>
 

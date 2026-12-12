@@ -7,7 +7,7 @@
       class?: string
     }
 
-    let { id, label, value = $bindable(''), placeholder, ...rest }: Props = $props()
+    let { id, label, value = $bindable(''), placeholder, ...rest }: Props = $props();
 </script>
 
 <input
