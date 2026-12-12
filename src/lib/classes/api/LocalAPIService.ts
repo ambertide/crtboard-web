@@ -65,8 +65,8 @@ export class LocalAPIService extends APIService {
     const signer = webcrypto.signer(signature.privateKey);
     const signatureFields = await createSignature(request, {
       label: 'sig1',
-      components: ['@method', '@authority', '@path', '@query', 'content-digest'],
-      parameters: { created: 1_700_000_000, alg: signer.algorithm, keyid: 'key-1' },
+      components: ['@method', '@authority', '@path', '@query', 'content-digest', 'timestamp', 'nonce', 'client-id'],
+      parameters: { created: 1_700_000_000, alg: signer.algorithm, keyid: 'crtboard-client-key' },
       signer,
     });
     return appendSignature(request.headers, signatureFields);
@@ -89,7 +89,7 @@ export class LocalAPIService extends APIService {
    */
   private getSignParams(): [string, string] {
     const nonce = crypto.randomUUID();
-    const timestamp = new Date().toString();
+    const timestamp = `${Date.now()}`;
     return [nonce, timestamp];
   }
 
@@ -115,9 +115,6 @@ export class LocalAPIService extends APIService {
 
     const [nonce, timestamp] = this.getSignParams();
     const urlParsed = URL.parse(url);
-    // This is to avoid replay attacks.
-    urlParsed?.searchParams.append('nonce', nonce);
-    urlParsed?.searchParams.append('timestamp', timestamp);
     const contentDigest = await this.digestContent(urlParsed?.searchParams.toString() ?? '');
     const request = new Request(
       urlParsed?.toString() ?? url,
@@ -125,10 +122,13 @@ export class LocalAPIService extends APIService {
         method: 'GET',
         headers: {
           'content-digest': contentDigest,
+          nonce,
+          timestamp,
+          'client-id': await this.keyManager.getClientID(),
         },
       });
 
-    return await fetch(urlParsed?.toString() ?? url, { method: 'GET', headers: await this.getSignHeaders(request, signature) });
+    return await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, signature)) });
   }
 
   public async put(url: string, payload: Record<string, unknown>, signature?: CryptoKeyPair): Promise<Response> {
@@ -136,9 +136,8 @@ export class LocalAPIService extends APIService {
       throw new Error('You can\'t send unsigned responses');
     }
     const [nonce, timestamp] = this.getSignParams();
-    const actualPayload = { ...payload, nonce, timestamp };
-    const contentDigest = await this.digestContent(JSON.stringify(actualPayload));
-    const request = new Request(url, { method: 'PUT', body: JSON.stringify(actualPayload), headers: { 'content-digest': contentDigest } });
+    const contentDigest = await this.digestContent(JSON.stringify(payload));
+    const request = new Request(url, { method: 'PUT', body: JSON.stringify(payload), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
     const signatureHeaders = await this.getSignHeaders(request, signature);
     const headers = this.combineHeaders(request.headers, signatureHeaders);
     return await fetch(request, { headers });
@@ -148,7 +147,7 @@ export class LocalAPIService extends APIService {
     const { publicKeyBytes, keyPair } = await this.keyManager.createSignKey(hostname);
     await this.keyManager.importServerKey(hostname, b64EncodedPublicKey);
     const uid = await this.keyManager.getClientID();
-    const result = await this.put(`http://${hostname}/client/${uid}`, { publicKey: publicKeyBytes.toBase64() }, keyPair);
+    const result = await this.put(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, keyPair);
     return result.status === 201;
   }
 
