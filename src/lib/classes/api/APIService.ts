@@ -113,4 +113,12 @@ export abstract class APIService<ResponseLike extends Response = Response> {
       return [];
     });
   }
+
+  public async getAvailableGitRepos(): Promise<string[]> {
+    const response = await this.get(`http://${this.selectedServer}/resource/git`, this.selectedServer);
+    if (response.status === 200) {
+      return (await response.json()).repos as string[];
+    }
+    return [];
+  }
 }
