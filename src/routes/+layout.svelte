@@ -13,7 +13,7 @@
 </svelte:head>
 
 <main
-    class="bg-gray-800 flex items-center justify-center w-full h-full"
+    class="bg-gray-800 flex flex-col items-center justify-center w-full h-full"
 >
     {@render children()}
 </main>
