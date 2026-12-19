@@ -107,7 +107,7 @@ export abstract class APIService<ResponseLike extends Response = Response> {
       const maybeCallback = ref.deref();
       if (maybeCallback) {
         maybeCallback(newServer);
-        return [maybeCallback];
+        return [ref];
       }
       // Otherwise if out of scope somewhere else toss!
       return [];
