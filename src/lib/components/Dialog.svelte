@@ -47,12 +47,19 @@
     });
 </script>
 
+<style>
+  #dialog::backdrop {
+    background-color: var(--color-gray-900);
+    opacity: 0.75;
+  }
+</style>
+
 {@render opener(onOpenerPress)}
 
 <dialog
     id="dialog"
     bind:this={dialog}
-    class="open:flex flex-col gap-4 px-8 pt-8 pb-15 bg-gray-800 retro-card-shadow-xl-50 text-gray-50 text-body-sm"
+    class="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 open:flex flex-col gap-4 px-8 pt-8 pb-15 bg-gray-800 retro-card-shadow-xl-50 text-gray-50 text-body-sm max-sm:h-full max-sm:max-h-full min-w-full sm:min-w-md max-w-xl"
     onclose={() => console.log('!')}
 >
     <div>
