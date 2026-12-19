@@ -56,10 +56,10 @@
     onclose={() => console.log('!')}
 >
     <div>
-    {@render children?.()}
-    <div class="dialog-actions flex flex-row gap-1 absolute right-2 bottom-2">
-        {@render secondary?.(onSecondaryButtonPress)}
-        {@render primary?.(onPrimaryButtonPress)}
-    </div>
+      {@render children?.()}
+      <div class="dialog-actions flex flex-row gap-1 absolute right-2 bottom-2">
+          {@render secondary?.(onSecondaryButtonPress)}
+          {@render primary?.(onPrimaryButtonPress)}
+      </div>
     </div>
 </dialog>

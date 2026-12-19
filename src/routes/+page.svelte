@@ -2,16 +2,18 @@
   import Button from '#lib/components/Button.svelte';
   import { ServiceLocator } from '#lib/classes/ServiceLocator.svelte.ts';
   import Dashboard from '#lib/features/dashboard/Dashboard.svelte';
-    import DebugPanel from '#lib/features/debug/DebugPanel.svelte';
+  import DebugPanel from '#lib/features/debug/DebugPanel.svelte';
+  import ConnectionSettingsDialog from '#lib/features/connection/ConnectionSettingsDialog.svelte';
 
   let canvas: HTMLCanvasElement | null = $state(null);
-  let locator = $derived(canvas ? new ServiceLocator(canvas) : null);
+  let locator = $derived(canvas ? ServiceLocator.init(canvas) : null);
 </script>
 
 <Dashboard bind:canvas={canvas}></Dashboard>
 
 {#if locator}
   <DebugPanel serviceLocator={locator}/>
+  <ConnectionSettingsDialog />
 {/if}
 
 {#if locator?.transmissionState.isConnected}

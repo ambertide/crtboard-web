@@ -145,10 +145,8 @@ export class ValidatedAPIService extends APIService<ValidatedResponse> {
   }
 
   private async wrapResponse(response: Response, serverKeyToValidate: CryptoKey): Promise<ValidatedResponse> {
-    return {
-      ...response,
-      isValid: await this.validateResponse(response, serverKeyToValidate),
-    };
+    (response as ValidatedResponse).isValid = await this.validateResponse(response, serverKeyToValidate);
+    return response as ValidatedResponse;
   }
 
   // Discard the valiation status of a response, useful for explicitly unvalidated requests

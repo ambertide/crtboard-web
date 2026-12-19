@@ -6,6 +6,7 @@ import type { APIService } from './api/APIService';
 import { NullTransmissionService } from './data/NullTransmissionService';
 import { NullDisplayService } from './display/NullDisplayService';
 import { ValidatedAPIService } from './api/ValidatedAPIService';
+import { NullAPIService } from './api/NullAPIService';
 
 export class ServiceLocator {
   transmissionState = $state({
@@ -16,9 +17,15 @@ export class ServiceLocator {
   private readonly transmissionService: TransmissionService;
   private readonly displayService: DisplayService;
   private readonly serverService: APIService;
+  private static serviceLocator: ServiceLocator;
 
-  constructor(canvas?: HTMLCanvasElement) {
-    this.serverService = new ValidatedAPIService();
+  constructor(canvas?: HTMLCanvasElement, mockApi?: boolean) {
+    if (mockApi) {
+      this.serverService = new NullAPIService();
+    }
+    else {
+      this.serverService = new ValidatedAPIService();
+    }
     if (canvas) {
       this.transmissionService = new SerialTransmissionService();
       this.displayService = new CanvasDisplayService(canvas, this.serverService.data, this.transmissionService.screenContext);
@@ -57,4 +64,13 @@ export class ServiceLocator {
     }
     return undefined;
   };
+
+  public static init(canvas?: HTMLCanvasElement, mockApi?: boolean): ServiceLocator {
+    ServiceLocator.serviceLocator = new ServiceLocator(canvas, mockApi);
+    return ServiceLocator.serviceLocator;
+  }
+
+  public static locator(): ServiceLocator {
+    return this.serviceLocator;
+  }
 }
