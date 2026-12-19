@@ -13,7 +13,7 @@ type ValidatedResponse = Response & { isValid: boolean };
 /**
  * Used to talk with the local crtboardd API
  */
-export class LocalAPIService extends APIService<ValidatedResponse> {
+export class ValidatedAPIService extends APIService<ValidatedResponse> {
   private keyManager: KeyManager;
   constructor() {
     super();

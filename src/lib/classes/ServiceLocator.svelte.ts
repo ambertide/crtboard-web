@@ -5,7 +5,7 @@ import { DisplayService } from './display/DisplayService';
 import type { APIService } from './api/APIService';
 import { NullTransmissionService } from './data/NullTransmissionService';
 import { NullDisplayService } from './display/NullDisplayService';
-import { LocalAPIService } from './api/LocalAPIService';
+import { ValidatedAPIService } from './api/ValidatedAPIService';
 
 export class ServiceLocator {
   transmissionState = $state({
@@ -18,7 +18,7 @@ export class ServiceLocator {
   private readonly serverService: APIService;
 
   constructor(canvas?: HTMLCanvasElement) {
-    this.serverService = new LocalAPIService();
+    this.serverService = new ValidatedAPIService();
     if (canvas) {
       this.transmissionService = new SerialTransmissionService();
       this.displayService = new CanvasDisplayService(canvas, this.serverService.data, this.transmissionService.screenContext);
