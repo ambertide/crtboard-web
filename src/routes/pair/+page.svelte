@@ -17,7 +17,7 @@
   let onClick = $derived(async () => {
     await locator.service('server').pair(hostname, b64PuK);
     await locator.service('server').getAvailable();
-    window.close();
+    window.location.assign('/');
   });
 </script>
 
