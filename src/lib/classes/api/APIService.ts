@@ -3,7 +3,8 @@ import type { DashboardData, DataChangeEvent } from './DashboardData';
 export abstract class APIService<ResponseLike extends Response = Response> {
   protected readonly dashboardData: DashboardData = { events: [] };
   protected onPatchArrive: (p: DataChangeEvent) => void = p => p;
-  public selectedServer: string = '';
+  private _selectedServer: string = '';
+  private onSelectedServerChangeCallbacks: WeakRef<(newServer: string) => void>[] = [];
 
   public get data(): DashboardData {
     return this.dashboardData;
@@ -80,4 +81,36 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * @return fetch response
    */
   public abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+
+  /**
+   * Register a callback to executed whenever a server is changed, does not require
+   * deregistration.
+   * @param onSelectedServerChange Callback to fire whenever change happens.
+   */
+  public registerOnSelectedServerChange(onSelectedServerChange: (newServer: string) => void) {
+    this.onSelectedServerChangeCallbacks.push(new WeakRef(onSelectedServerChange));
+  }
+
+  /**
+   * Get previously selected server.
+   */
+  public get selectedServer(): string {
+    return this._selectedServer;
+  }
+
+  /**
+   * Set currently selected server
+   */
+  public set selectedServer(newServer: string) {
+    this._selectedServer = newServer;
+    this.onSelectedServerChangeCallbacks.flatMap((ref) => {
+      const maybeCallback = ref.deref();
+      if (maybeCallback) {
+        maybeCallback(newServer);
+        return [maybeCallback];
+      }
+      // Otherwise if out of scope somewhere else toss!
+      return [];
+    });
+  }
 }

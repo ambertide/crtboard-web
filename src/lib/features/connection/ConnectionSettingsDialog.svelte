@@ -3,7 +3,14 @@
   import Button from '#lib/components/Button.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import ConnectionSection from './ConnectionSection.svelte';
-  let locator = $derived(ServiceLocator.locator());
+  const locator = ServiceLocator.locator();
+  let serverSelected = $state(locator.service('server').selectedServer !== '');
+
+  const autoCollectedSync = (s: string) => serverSelected = s !== '';
+
+  $effect(() => {
+    locator.service('server').registerOnSelectedServerChange(autoCollectedSync);
+  });
 </script>
 
 <Dialog
@@ -13,7 +20,7 @@
   <section>
     <h1>Connection Settings</h1>
     <ConnectionSection />
-    {#if locator.service('server').selectedServer}
+    {#if serverSelected}
       CONNECTION ESTABLISHED!
     {/if}
   </section>
