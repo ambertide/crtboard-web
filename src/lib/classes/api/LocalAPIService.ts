@@ -1,11 +1,19 @@
 import { APIService } from './APIService';
 import { KeyManager, type KeyObject as Host } from './KeyManager';
-import { appendSignature, createSignature, webcrypto } from 'http-message-sig';
+import {
+  appendSignature,
+  createSignature,
+  webcrypto,
+  verifySignature,
+  isSignatureError,
+} from 'http-message-sig';
+
+type ValidatedResponse = Response & { isValid: boolean };
 
 /**
  * Used to talk with the local crtboardd API
  */
-export class LocalAPIService extends APIService {
+export class LocalAPIService extends APIService<ValidatedResponse> {
   private keyManager: KeyManager;
   constructor() {
     super();
@@ -108,54 +116,86 @@ export class LocalAPIService extends APIService {
       );
   }
 
-  public async get(url: string, signature?: CryptoKeyPair): Promise<Response> {
-    if (!signature) {
-      throw new Error('You can\'t send unsigned responses');
-    } // Otherwise...
+  /**
+   * Try to validate the server response.
+   */
+  private async validateResponse(response: Response, serverKeyToValidate: CryptoKey) {
+    try {
+      await verifySignature(response, {
+        policy: {
+          algorithms: ['ml-dsa-44'],
+          requiredComponents: ['nonce', 'timestamp'],
+          requiredParameters: [],
+          maxAge: 300,
+        },
+        resolveVerifier() {
+          return webcrypto.verifier(serverKeyToValidate);
+        },
+      });
+      return true;
+    }
+    catch (e) {
+      if (isSignatureError(e)) {
+        console.warn(`Unvalidated response body in ${response.url}: ${(e as Error).message}`);
+        return false;
+      }
+      // But otherwise just throw again
+      throw e;
+    }
+  }
 
+  private async wrapResponse(response: Response, serverKeyToValidate: CryptoKey): Promise<ValidatedResponse> {
+    return {
+      ...response,
+      isValid: await this.validateResponse(response, serverKeyToValidate),
+    };
+  }
+
+  // Discard the valiation status of a response, useful for explicitly unvalidated requests
+  private discardValidation(response: ValidatedResponse): Response {
+    return response;
+  }
+
+  // Throw an error for unvalidated response, if validated return body.
+  private unwrapResponse(response: ValidatedResponse): Response {
+    if (response.isValid) {
+      return response;
+    }
+    throw new Error('Unable to validate response');
+  }
+
+  public async get(url: string, hostname: string): Promise<ValidatedResponse> {
+    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
     const urlParsed = URL.parse(url);
     const contentDigest = await this.digestContent(urlParsed?.searchParams.toString() ?? '');
-    const request = new Request(
-      urlParsed?.toString() ?? url,
-      {
-        method: 'GET',
-        headers: {
-          'content-digest': contentDigest,
-          nonce,
-          timestamp,
-          'client-id': await this.keyManager.getClientID(),
-        },
-      });
-
-    return await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, signature)) });
+    const request = new Request(urlParsed?.toString() ?? url, { method: 'GET', headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
+    return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
   }
 
-  public async put(url: string, payload: Record<string, unknown>, signature?: CryptoKeyPair): Promise<Response> {
-    if (!signature) {
-      throw new Error('You can\'t send unsigned responses');
-    }
+  public async put<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
+    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
     const contentDigest = await this.digestContent(JSON.stringify(payload));
     const request = new Request(url, { method: 'PUT', body: JSON.stringify(payload), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
-    const signatureHeaders = await this.getSignHeaders(request, signature);
+    const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
     const headers = this.combineHeaders(request.headers, signatureHeaders);
-    return await fetch(request, { headers });
+    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   };
 
   public async pair(hostname: string, b64EncodedPublicKey: string) {
-    const { publicKeyBytes, keyPair } = await this.keyManager.createSignKey(hostname);
+    const { publicKeyBytes } = await this.keyManager.createSignKey(hostname);
     await this.keyManager.importServerKey(hostname, b64EncodedPublicKey);
     const uid = await this.keyManager.getClientID();
-    const result = await this.put(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, keyPair);
+    const result = this.discardValidation(await this.put(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, hostname));
     return result.status === 201;
   }
 
   /**
   * Check if a server is up.
   */
-  private async healthCheck({ host, clientKey }: Host): Promise<boolean> {
-    const { status } = await this.get(`http://${host}/status`, clientKey);
+  private async healthCheck({ host }: Host): Promise<boolean> {
+    const { status } = this.unwrapResponse(await this.get(`http://${host}/status`, host));
     return status === 200;
   }
 

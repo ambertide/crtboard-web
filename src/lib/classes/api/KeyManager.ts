@@ -132,6 +132,15 @@ export class KeyManager {
     await this.promoteInterimKey(hostname, serverKey);
   }
 
+  public async getKeysForServer(hostname: string): Promise<[CryptoKeyPair, CryptoKey]> {
+    await this.prepare();
+    const { clientKey, serverKey } = await this.db?.get('keys', hostname) ?? {};
+    if (!clientKey) {
+      throw new Error('Unable to get keypair for client/server connection');
+    }
+    return [clientKey as CryptoKeyPair, serverKey as CryptoKey];
+  }
+
   public async getClientID() {
     await this.prepare();
     return (await this.db?.get('props', 'id'))?.value ?? '';

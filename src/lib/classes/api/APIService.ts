@@ -1,6 +1,6 @@
 import type { DashboardData, DataChangeEvent } from './DashboardData';
 
-export abstract class APIService {
+export abstract class APIService<ResponseLike extends Response> {
   protected readonly dashboardData: DashboardData = { events: [] };
   protected onPatchArrive: (p: DataChangeEvent) => void = p => p;
 
@@ -64,10 +64,19 @@ export abstract class APIService {
   public abstract getAvailable(): Promise<string[]>;
 
   /**
-   * Send a possibly signed GET request toa host.
-   * @param host Host to send the request
-   * @param payload payload to send
+   * Send a GET request to a host.
+   * @param url URL to send the request
+   * @param hostname host to send the request to
    * @return fetch response
    */
-  public abstract get(host: string, signature?: CryptoKeyPair): Promise<Response>;
+  public abstract get(url: string, hostname: string): Promise<ResponseLike>;
+
+  /**
+   * Send a GET request to a host.
+   * @param url URL to send the request
+   * @param payload payload to send
+   * @param hostname host to send the request to
+   * @return fetch response
+   */
+  public abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
 }
