@@ -3,13 +3,17 @@
   import Button from '#lib/components/Button.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import ConnectionSection from './ConnectionSection.svelte';
+    import GitSection from './GitSection.svelte';
   const locator = ServiceLocator.locator();
   let serverSelected = $state(locator.service('server').selectedServer !== '');
 
-  const autoCollectedSync = (s: string) => serverSelected = s !== '';
+  const onChange = (s: string) => serverSelected = s !== '';
+
+  let firstRepo = $state('');
+  let secondRepo = $state('');
 
   $effect(() => {
-    locator.service('server').registerOnSelectedServerChange(autoCollectedSync);
+    locator.service('server').registerOnSelectedServerChange(onChange);
   });
 </script>
 
@@ -21,7 +25,7 @@
     <h1>Connection Settings</h1>
     <ConnectionSection />
     {#if serverSelected}
-      CONNECTION ESTABLISHED!
+      <GitSection bind:firstRepo={firstRepo} bind:secondRepo={secondRepo} />
     {/if}
   </section>
   {#snippet opener(onOpenerPress)}
