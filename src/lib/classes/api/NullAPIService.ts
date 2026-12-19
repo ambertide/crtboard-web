@@ -55,7 +55,11 @@ export class NullAPIService extends APIService {
     return [];
   }
 
-  public async get(_host: string, _signature?: CryptoKeyPair): Promise<Response> {
+  public async get(_host: string, _hostname?: string): Promise<Response> {
     return new Response(null);
+  }
+
+  public put<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
+    throw new Error('Method not implemented.');
   }
 }
