@@ -11,9 +11,12 @@ import {
 type ValidatedResponse = Response & { isValid: boolean };
 
 /**
- * Used to talk with the local crtboardd API
+ * Used to talk with the local crtboardd API, we override
+ * the put and get to throw an error if a validation fails
+ * allowing us to write the logic upstream on APIService by
+ * composing HTTP methods.
  */
-export class ValidatedAPIService extends APIService<ValidatedResponse> {
+export class ValidatedAPIService extends APIService {
   private keyManager: KeyManager;
   constructor() {
     super();
@@ -162,7 +165,12 @@ export class ValidatedAPIService extends APIService<ValidatedResponse> {
     throw new Error('Unable to validate response');
   }
 
-  public async get(url: string, hostname: string): Promise<ValidatedResponse> {
+  /**
+   * Get without checking response signature.
+   * @param url
+   * @param hostname
+   */
+  private async unsafeGet(url: string, hostname: string): Promise<ValidatedResponse> {
     const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
     const urlParsed = URL.parse(url);
@@ -171,7 +179,14 @@ export class ValidatedAPIService extends APIService<ValidatedResponse> {
     return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
   }
 
-  public async put<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
+  public async get(url: string, hostname: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeGet(url, hostname));
+  }
+
+  /**
+   * Put without checking response signature
+   */
+  private async unsafePut<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
     const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
     const contentDigest = await this.digestContent(JSON.stringify(payload));
@@ -181,11 +196,15 @@ export class ValidatedAPIService extends APIService<ValidatedResponse> {
     return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   };
 
+  public async put<T>(url: string, payload: T, hostname: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafePut(url, payload, hostname));
+  };
+
   public async pair(hostname: string, b64EncodedPublicKey: string) {
     const { publicKeyBytes } = await this.keyManager.createSignKey(hostname);
     await this.keyManager.importServerKey(hostname, b64EncodedPublicKey);
     const uid = await this.keyManager.getClientID();
-    const result = this.discardValidation(await this.put(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, hostname));
+    const result = this.discardValidation(await this.unsafePut(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, hostname));
     return result.status === 201;
   }
 
@@ -193,7 +212,7 @@ export class ValidatedAPIService extends APIService<ValidatedResponse> {
   * Check if a server is up.
   */
   private async healthCheck({ host }: Host): Promise<boolean> {
-    const { status } = this.unwrapResponse(await this.get(`http://${host}/status`, host));
+    const { status } = await this.get(`http://${host}/status`, host);
     return status === 200;
   }
 
