@@ -1,6 +1,6 @@
 import type { DashboardData, DataChangeEvent } from './DashboardData';
 
-export abstract class APIService<ResponseLike extends Response> {
+export abstract class APIService<ResponseLike extends Response = Response> {
   protected readonly dashboardData: DashboardData = { events: [] };
   protected onPatchArrive: (p: DataChangeEvent) => void = p => p;
 
