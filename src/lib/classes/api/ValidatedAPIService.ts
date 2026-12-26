@@ -171,68 +171,53 @@ export class ValidatedAPIService extends APIService {
    * @param url
    * @param hostname
    */
-  private async unsafeGet(url: string, hostname: string): Promise<ValidatedResponse> {
+  private async unsafeRequest<T>({
+    method,
+    url,
+    payload,
+    hostname,
+  }: {
+    method: 'GET' | 'PUT' | 'POST' | 'DELETE' | 'QUERY'
+    url: string
+    hostname: string
+    payload?: T
+  }): Promise<ValidatedResponse> {
     const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
-    const urlParsed = URL.parse(url);
-    const contentDigest = await this.digestContent(urlParsed?.searchParams.toString() ?? '');
-    const request = new Request(urlParsed?.toString() ?? url, { method: 'GET', headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
-    return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
+    // Content-digest should calculate over empty for GET and DELETE
+    const contentDigest = await this.digestContent(JSON.stringify(payload ?? ''));
+    const request = new Request(url, { method, ...(payload ? { body: JSON.stringify(payload) } : {}), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
+    const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
+    const headers = this.combineHeaders(request.headers, signatureHeaders);
+    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   }
 
   protected async get(url: string, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeGet(url, hostname));
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'GET', url, hostname }));
   }
-
-  /**
-   * Put without checking response signature
-   */
-  private async unsafePut<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
-    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
-    const [nonce, timestamp] = this.getSignParams();
-    const contentDigest = await this.digestContent(JSON.stringify(payload));
-    const request = new Request(url, { method: 'PUT', body: JSON.stringify(payload), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
-    const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
-    const headers = this.combineHeaders(request.headers, signatureHeaders);
-    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
-  };
 
   protected async put<T>(url: string, payload: T, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafePut(url, payload, hostname));
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'PUT', url, payload, hostname }));
   };
 
-  private async unsafeQuery<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
-    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
-    const [nonce, timestamp] = this.getSignParams();
-    const contentDigest = await this.digestContent(JSON.stringify(payload));
-    const request = new Request(url, { method: 'QUERY', body: JSON.stringify(payload), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
-    const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
-    const headers = this.combineHeaders(request.headers, signatureHeaders);
-    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
-  }
-
   protected async query<T>(url: string, payload: T, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeQuery(url, payload, hostname));
-  }
-
-  private async unsafeDelete(url: string, hostname: string): Promise<ValidatedResponse> {
-    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
-    const [nonce, timestamp] = this.getSignParams();
-    const urlParsed = URL.parse(url);
-    const contentDigest = await this.digestContent(urlParsed?.searchParams.toString() ?? '');
-    const request = new Request(urlParsed?.toString() ?? url, { method: 'DELETE', headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
-    return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'QUERY', url, payload, hostname }));
   }
 
   protected async delete(url: string, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeDelete(url, hostname));
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'DELETE', url, hostname }));
   }
 
   public async pair(hostname: string, b64EncodedPublicKey: string) {
     const { publicKeyBytes } = await this.keyManager.createSignKey(hostname);
     await this.keyManager.importServerKey(hostname, b64EncodedPublicKey);
     const uid = await this.keyManager.getClientID();
-    const result = this.discardValidation(await this.unsafePut(`http://${hostname}/pair/client/${uid}`, { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) }, hostname));
+    const result = this.discardValidation(await this.unsafeRequest({
+      method: 'PUT',
+      url: `http://${hostname}/pair/client/${uid}`,
+      payload: { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) },
+      hostname,
+    }));
     return result.status === 201;
   }
 
