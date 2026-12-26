@@ -1,3 +1,4 @@
+import { AuthenticationError } from '../errors/AuthenticationError';
 import { APIService } from './APIService';
 import { KeyManager, type KeyObject as Host } from './KeyManager';
 import {
@@ -162,7 +163,7 @@ export class ValidatedAPIService extends APIService {
     if (response.isValid) {
       return response;
     }
-    throw new Error('Unable to validate response');
+    throw new AuthenticationError('Unable to validate response');
   }
 
   /**
@@ -200,6 +201,33 @@ export class ValidatedAPIService extends APIService {
     return this.unwrapResponse(await this.unsafePut(url, payload, hostname));
   };
 
+  private async unsafeQuery<T>(url: string, payload: T, hostname: string): Promise<ValidatedResponse> {
+    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
+    const [nonce, timestamp] = this.getSignParams();
+    const contentDigest = await this.digestContent(JSON.stringify(payload));
+    const request = new Request(url, { method: 'QUERY', body: JSON.stringify(payload), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
+    const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
+    const headers = this.combineHeaders(request.headers, signatureHeaders);
+    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
+  }
+
+  public async query<T>(url: string, payload: T, hostname: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeQuery(url, payload, hostname));
+  }
+
+  private async unsafeDelete(url: string, hostname: string): Promise<ValidatedResponse> {
+    const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
+    const [nonce, timestamp] = this.getSignParams();
+    const urlParsed = URL.parse(url);
+    const contentDigest = await this.digestContent(urlParsed?.searchParams.toString() ?? '');
+    const request = new Request(urlParsed?.toString() ?? url, { method: 'DELETE', headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
+    return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
+  }
+
+  public async delete(url: string, hostname: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeDelete(url, hostname));
+  }
+
   public async pair(hostname: string, b64EncodedPublicKey: string) {
     const { publicKeyBytes } = await this.keyManager.createSignKey(hostname);
     await this.keyManager.importServerKey(hostname, b64EncodedPublicKey);
@@ -212,8 +240,16 @@ export class ValidatedAPIService extends APIService {
   * Check if a server is up.
   */
   private async healthCheck({ host }: Host): Promise<boolean> {
-    const { status } = await this.get(`http://${host}/status`, host);
-    return status === 200;
+    try {
+      const { status } = await this.get(`http://${host}/status`, host);
+      return status === 200;
+    }
+    catch (e) {
+      if (e instanceof AuthenticationError) {
+        return false;
+      }
+      throw e;
+    }
   }
 
   public async getAvailable(): Promise<string[]> {

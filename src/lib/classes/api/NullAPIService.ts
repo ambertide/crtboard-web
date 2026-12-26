@@ -59,7 +59,15 @@ export class NullAPIService extends APIService {
     return new Response(null);
   }
 
-  public put<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
-    throw new Error('Method not implemented.');
+  public async put<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
+    return new Response(null);
+  }
+
+  public async query<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
+    return new Response(null);
+  }
+
+  public async delete(_url: string, _hostname: string): Promise<Response> {
+    return new Response(null);
   }
 }

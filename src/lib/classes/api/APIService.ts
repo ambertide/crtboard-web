@@ -83,6 +83,21 @@ export abstract class APIService<ResponseLike extends Response = Response> {
   public abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
 
   /**
+   * Send a QUERY request to a host
+   * @param url URL to send the request
+   * @param payload Payload to send
+   * @param hostname Host to send the request to.
+   */
+  public abstract query<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+
+  /**
+   * Send a DELETE request to a host
+   * @param url URL to send the request to
+   * @param hostname Host to send the request to
+   */
+  public abstract delete(url: string, hostname: string): Promise<ResponseLike>;
+
+  /**
    * Register a callback to executed whenever a server is changed, does not require
    * deregistration.
    * @param onSelectedServerChange Callback to fire whenever change happens.
@@ -120,5 +135,24 @@ export abstract class APIService<ResponseLike extends Response = Response> {
       return (await response.json()).repos as string[];
     }
     return [];
+  }
+
+  private async selectGitRepo(repo: string): Promise<boolean> {
+    const resp = await this.put(`http://${this.selectedServer}/resource/git/${repo}/selected`, {}, this.selectedServer);
+    return resp.status === 200;
+  }
+
+  private async unselectGitRepo(repo: string): Promise<boolean> {
+    const resp = await this.delete(`http://${this.selectedServer}/resource/git/${repo}/selected`, this.selectedServer);
+    return resp.status === 204;
+  }
+
+  public async setSelectedGitRepos(reposToSelect: string[]): Promise<unknown[]> {
+    const { repos: selectedRepos } = await (await this.query(`http://${this.selectedServer}/resource/git`, { selected: true }, this.selectedServer)).json() as { repos: string[] };
+    const reposToActuallySelect = reposToSelect.filter(r => !selectedRepos.includes(r));
+    const reposToUnselect = selectedRepos.filter(r => reposToSelect.includes(r));
+    // We essentially calculate repos to unselect by finding those that were selected but no lnger should be
+    // and to select by calculating repos to unselect from already selected repos.
+    return Promise.all([...reposToActuallySelect.map(r => this.selectGitRepo(r)), ...reposToUnselect.map(r => this.unselectGitRepo(r))]);
   }
 }
