@@ -7,13 +7,17 @@
 
   let canvas: HTMLCanvasElement | null = $state(null);
   let locator = $derived(canvas ? ServiceLocator.init(canvas) : null);
+
+  const onConnectionSettingsSave = (p: { git: { trackedRepos: string[] } }) => {
+    locator?.service('server').setSelectedGitRepos(p.git.trackedRepos);
+  };
 </script>
 
 <Dashboard bind:canvas={canvas}></Dashboard>
 
 {#if locator}
   <DebugPanel serviceLocator={locator}/>
-  <ConnectionSettingsDialog />
+  <ConnectionSettingsDialog onSave={onConnectionSettingsSave}/>
 {/if}
 
 {#if locator?.transmissionState.isConnected}
