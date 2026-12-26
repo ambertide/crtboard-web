@@ -71,7 +71,7 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * @param hostname host to send the request to
    * @return fetch response
    */
-  public abstract get(url: string, hostname: string): Promise<ResponseLike>;
+  protected abstract get(url: string, hostname: string): Promise<ResponseLike>;
 
   /**
    * Send a GET request to a host.
@@ -80,7 +80,7 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * @param hostname host to send the request to
    * @return fetch response
    */
-  public abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+  protected abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
 
   /**
    * Send a QUERY request to a host
@@ -88,14 +88,14 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * @param payload Payload to send
    * @param hostname Host to send the request to.
    */
-  public abstract query<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+  protected abstract query<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
 
   /**
    * Send a DELETE request to a host
    * @param url URL to send the request to
    * @param hostname Host to send the request to
    */
-  public abstract delete(url: string, hostname: string): Promise<ResponseLike>;
+  protected abstract delete(url: string, hostname: string): Promise<ResponseLike>;
 
   /**
    * Register a callback to executed whenever a server is changed, does not require

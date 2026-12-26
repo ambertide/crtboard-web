@@ -180,7 +180,7 @@ export class ValidatedAPIService extends APIService {
     return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
   }
 
-  public async get(url: string, hostname: string): Promise<Response> {
+  protected async get(url: string, hostname: string): Promise<Response> {
     return this.unwrapResponse(await this.unsafeGet(url, hostname));
   }
 
@@ -197,7 +197,7 @@ export class ValidatedAPIService extends APIService {
     return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   };
 
-  public async put<T>(url: string, payload: T, hostname: string): Promise<Response> {
+  protected async put<T>(url: string, payload: T, hostname: string): Promise<Response> {
     return this.unwrapResponse(await this.unsafePut(url, payload, hostname));
   };
 
@@ -211,7 +211,7 @@ export class ValidatedAPIService extends APIService {
     return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   }
 
-  public async query<T>(url: string, payload: T, hostname: string): Promise<Response> {
+  protected async query<T>(url: string, payload: T, hostname: string): Promise<Response> {
     return this.unwrapResponse(await this.unsafeQuery(url, payload, hostname));
   }
 
@@ -224,7 +224,7 @@ export class ValidatedAPIService extends APIService {
     return this.wrapResponse(await fetch(request, { headers: this.combineHeaders(request.headers, await this.getSignHeaders(request, clientKeyToSign)) }), serverKeyToValidate);
   }
 
-  public async delete(url: string, hostname: string): Promise<Response> {
+  protected async delete(url: string, hostname: string): Promise<Response> {
     return this.unwrapResponse(await this.unsafeDelete(url, hostname));
   }
 
