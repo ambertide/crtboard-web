@@ -55,19 +55,19 @@ export class NullAPIService extends APIService {
     return [];
   }
 
-  protected async get(_host: string, _hostname?: string): Promise<Response> {
+  protected async get(_host: string): Promise<Response> {
     return new Response(null);
   }
 
-  protected async put<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
+  protected async put<T>(_url: string, _payload: T): Promise<Response> {
     return new Response(null);
   }
 
-  protected async query<T>(_url: string, _payload: T, _hostname: string): Promise<Response> {
+  protected async query<T>(_url: string, _payload: T): Promise<Response> {
     return new Response(null);
   }
 
-  protected async delete(_url: string, _hostname: string): Promise<Response> {
+  protected async delete(_url: string): Promise<Response> {
     return new Response(null);
   }
 }

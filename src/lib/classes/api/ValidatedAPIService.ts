@@ -175,13 +175,12 @@ export class ValidatedAPIService extends APIService {
     method,
     url,
     payload,
-    hostname,
   }: {
     method: 'GET' | 'PUT' | 'POST' | 'DELETE' | 'QUERY'
     url: string
-    hostname: string
     payload?: T
   }): Promise<ValidatedResponse> {
+    const hostname = new URL(url).host;
     const [clientKeyToSign, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
     const [nonce, timestamp] = this.getSignParams();
     // Content-digest should calculate over empty for GET and DELETE
@@ -192,20 +191,20 @@ export class ValidatedAPIService extends APIService {
     return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
   }
 
-  protected async get(url: string, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeRequest({ method: 'GET', url, hostname }));
+  protected async get(url: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'GET', url }));
   }
 
-  protected async put<T>(url: string, payload: T, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeRequest({ method: 'PUT', url, payload, hostname }));
+  protected async put<T>(url: string, payload: T): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'PUT', url, payload }));
   };
 
-  protected async query<T>(url: string, payload: T, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeRequest({ method: 'QUERY', url, payload, hostname }));
+  protected async query<T>(url: string, payload: T): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'QUERY', url, payload }));
   }
 
-  protected async delete(url: string, hostname: string): Promise<Response> {
-    return this.unwrapResponse(await this.unsafeRequest({ method: 'DELETE', url, hostname }));
+  protected async delete(url: string): Promise<Response> {
+    return this.unwrapResponse(await this.unsafeRequest({ method: 'DELETE', url }));
   }
 
   public async pair(hostname: string, b64EncodedPublicKey: string) {
@@ -216,7 +215,6 @@ export class ValidatedAPIService extends APIService {
       method: 'PUT',
       url: `http://${hostname}/pair/client/${uid}`,
       payload: { serverPublicKey: b64EncodedPublicKey, clientPublicKey: publicKeyBytes.toBase64({ alphabet: 'base64url' }) },
-      hostname,
     }));
     return result.status === 201;
   }
@@ -226,7 +224,7 @@ export class ValidatedAPIService extends APIService {
   */
   private async healthCheck({ host }: Host): Promise<boolean> {
     try {
-      const { status } = await this.get(`http://${host}/status`, host);
+      const { status } = await this.get(`http://${host}/status`);
       return status === 200;
     }
     catch (e) {

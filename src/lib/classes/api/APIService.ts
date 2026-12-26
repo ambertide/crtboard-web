@@ -68,34 +68,30 @@ export abstract class APIService<ResponseLike extends Response = Response> {
   /**
    * Send a GET request to a host.
    * @param url URL to send the request
-   * @param hostname host to send the request to
    * @return fetch response
    */
-  protected abstract get(url: string, hostname: string): Promise<ResponseLike>;
+  protected abstract get(url: string): Promise<ResponseLike>;
 
   /**
    * Send a GET request to a host.
    * @param url URL to send the request
    * @param payload payload to send
-   * @param hostname host to send the request to
    * @return fetch response
    */
-  protected abstract put<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+  protected abstract put<T>(url: string, payload: T): Promise<ResponseLike>;
 
   /**
    * Send a QUERY request to a host
    * @param url URL to send the request
    * @param payload Payload to send
-   * @param hostname Host to send the request to.
    */
-  protected abstract query<T>(url: string, payload: T, hostname: string): Promise<ResponseLike>;
+  protected abstract query<T>(url: string, payload: T): Promise<ResponseLike>;
 
   /**
    * Send a DELETE request to a host
    * @param url URL to send the request to
-   * @param hostname Host to send the request to
    */
-  protected abstract delete(url: string, hostname: string): Promise<ResponseLike>;
+  protected abstract delete(url: string): Promise<ResponseLike>;
 
   /**
    * Register a callback to executed whenever a server is changed, does not require
@@ -130,7 +126,7 @@ export abstract class APIService<ResponseLike extends Response = Response> {
   }
 
   public async getAvailableGitRepos(): Promise<string[]> {
-    const response = await this.get(`http://${this.selectedServer}/resource/git`, this.selectedServer);
+    const response = await this.get(`http://${this.selectedServer}/resource/git`);
     if (response.status === 200) {
       return (await response.json()).repos as string[];
     }
@@ -138,17 +134,17 @@ export abstract class APIService<ResponseLike extends Response = Response> {
   }
 
   private async selectGitRepo(repo: string): Promise<boolean> {
-    const resp = await this.put(`http://${this.selectedServer}/resource/git/${repo}/selected`, {}, this.selectedServer);
+    const resp = await this.put(`http://${this.selectedServer}/resource/git/${repo}/selected`, {});
     return resp.status === 200;
   }
 
   private async unselectGitRepo(repo: string): Promise<boolean> {
-    const resp = await this.delete(`http://${this.selectedServer}/resource/git/${repo}/selected`, this.selectedServer);
+    const resp = await this.delete(`http://${this.selectedServer}/resource/git/${repo}/selected`);
     return resp.status === 204;
   }
 
   public async setSelectedGitRepos(reposToSelect: string[]): Promise<unknown[]> {
-    const { repos: selectedRepos } = await (await this.query(`http://${this.selectedServer}/resource/git`, { selected: true }, this.selectedServer)).json() as { repos: string[] };
+    const { repos: selectedRepos } = await (await this.query(`http://${this.selectedServer}/resource/git`, { selected: true })).json() as { repos: string[] };
     const reposToActuallySelect = reposToSelect.filter(r => !selectedRepos.includes(r));
     const reposToUnselect = selectedRepos.filter(r => reposToSelect.includes(r));
     // We essentially calculate repos to unselect by finding those that were selected but no lnger should be
