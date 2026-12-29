@@ -1,5 +1,7 @@
 import { AuthenticationError } from '../errors/AuthenticationError';
 import { APIService } from './APIService';
+import type { DataChangeEvent } from './DashboardData';
+import type { EventStreamHandler } from './EventStreamHandler';
 import { KeyManager, type KeyObject as Host } from './KeyManager';
 import {
   appendSignature,
@@ -188,7 +190,8 @@ export class ValidatedAPIService extends APIService {
     const request = new Request(url, { method, ...(payload ? { body: JSON.stringify(payload) } : {}), headers: { 'content-digest': contentDigest, nonce, timestamp, 'client-id': await this.keyManager.getClientID() } });
     const signatureHeaders = await this.getSignHeaders(request, clientKeyToSign);
     const headers = this.combineHeaders(request.headers, signatureHeaders);
-    return this.wrapResponse(await fetch(request, { headers }), serverKeyToValidate);
+    const resp = fetch(request, { headers });
+    return this.wrapResponse(await resp, serverKeyToValidate);
   }
 
   protected async get(url: string): Promise<Response> {
@@ -205,6 +208,56 @@ export class ValidatedAPIService extends APIService {
 
   protected async delete(url: string): Promise<Response> {
     return this.unwrapResponse(await this.unsafeRequest({ method: 'DELETE', url }));
+  }
+
+  private parseEvent(event: string) {
+    console.log(event);
+    try {
+      const eventTypes = Object.groupBy(event.split('\n').map((l) => {
+        const [type, data] = /(data|id|type): (.*)/.exec(l)?.slice(1, 3) ?? [];
+        return { type, data };
+      }), ({ type }) => type);
+      const data = eventTypes['data']?.map(({ data }) => data)?.join('\n') ?? '';
+      const id = eventTypes['id']?.findLast(() => true)?.data;
+      // Others are unnecessary.
+      const actualData = { data: JSON.parse(data), id };
+      return actualData;
+    }
+    catch (e) {
+      return {
+        type: 'invalid',
+        data: (e as Error).message,
+      };
+    }
+  }
+
+  protected makeEventStreamHandler(url: string): EventStreamHandler {
+    const abortController = new AbortController();
+    return {
+      run: async (onEventArrive) => {
+        const resp = await this.unsafeRequest<unknown>({
+          method: 'GET',
+          url,
+        }).then(this.discardValidation);
+        const stream = resp.body?.pipeThrough(new TextDecoderStream());
+        const reader = stream?.getReader();
+        while (true) {
+          console.log('reading');
+          const maybeEvent = await Promise.any([
+            reader?.read(),
+            new Promise<boolean>(resolve => abortController.signal.addEventListener('abort', () => resolve(false))),
+          ]) as ReadableStreamReadResult<string> | false;
+          if (maybeEvent === false || maybeEvent.done) {
+            break; // Breaks out of the listener loop
+          }
+          // Otherwise it is a stream result.
+          const event = this.parseEvent((maybeEvent as ReadableStreamReadResult<string>).value ?? '');
+          onEventArrive(event as unknown as DataChangeEvent);
+        }
+      },
+
+      abort: abortController.abort,
+    };
   }
 
   public async pair(hostname: string, b64EncodedPublicKey: string) {

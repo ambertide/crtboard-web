@@ -1,4 +1,5 @@
 import { APIService } from './APIService';
+import type { EventStreamHandler } from './EventStreamHandler';
 
 export class NullAPIService extends APIService {
   constructor() {
@@ -69,5 +70,12 @@ export class NullAPIService extends APIService {
 
   protected async delete(_url: string): Promise<Response> {
     return new Response(null);
+  }
+
+  protected makeEventStreamHandler(_url: string): EventStreamHandler {
+    return {
+      run: () => new Promise<void>(f => f),
+      abort: () => 0,
+    };
   }
 }

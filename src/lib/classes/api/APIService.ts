@@ -1,10 +1,12 @@
 import type { DashboardData, DataChangeEvent } from './DashboardData';
+import type { EventStreamHandler } from './EventStreamHandler';
 
 export abstract class APIService<ResponseLike extends Response = Response> {
   protected readonly dashboardData: DashboardData = { events: [] };
   protected onPatchArrive: (p: DataChangeEvent) => void = p => p;
   private _selectedServer: string = '';
   private onSelectedServerChangeCallbacks: WeakRef<(newServer: string) => void>[] = [];
+  protected previousStreamHandler?: EventStreamHandler;
 
   public get data(): DashboardData {
     return this.dashboardData;
@@ -15,6 +17,7 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * @param data Data to update
    */
   public update(event: DataChangeEvent) {
+    console.log(event);
     const { type, data } = event;
     switch (type) {
       case 'git/pr_count_change': {
@@ -93,6 +96,8 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    */
   protected abstract delete(url: string): Promise<ResponseLike>;
 
+  protected abstract makeEventStreamHandler(url: string): EventStreamHandler;
+
   /**
    * Register a callback to executed whenever a server is changed, does not require
    * deregistration.
@@ -113,6 +118,10 @@ export abstract class APIService<ResponseLike extends Response = Response> {
    * Set currently selected server
    */
   public set selectedServer(newServer: string) {
+    if (newServer === this._selectedServer) {
+      return;
+    }
+    this.previousStreamHandler?.abort();
     this._selectedServer = newServer;
     this.onSelectedServerChangeCallbacks.flatMap((ref) => {
       const maybeCallback = ref.deref();
@@ -123,6 +132,8 @@ export abstract class APIService<ResponseLike extends Response = Response> {
       // Otherwise if out of scope somewhere else toss!
       return [];
     });
+    this.previousStreamHandler = this.makeEventStreamHandler(`http://${this._selectedServer}/events`);
+    this.previousStreamHandler.run(this.update.bind(this));
   }
 
   public async getAvailableGitRepos(): Promise<string[]> {
