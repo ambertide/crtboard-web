@@ -10,6 +10,7 @@ import {
   verifySignature,
   isSignatureError,
 } from 'http-message-sig';
+import { compactVerify } from 'jose';
 
 type ValidatedResponse = Response & { isValid: boolean };
 
@@ -210,18 +211,18 @@ export class ValidatedAPIService extends APIService {
     return this.unwrapResponse(await this.unsafeRequest({ method: 'DELETE', url }));
   }
 
-  private parseEvent(event: string) {
-    console.log(event);
+  private async parseEvent(event: string, serverKeyToValidate: CryptoKey) {
     try {
       const eventTypes = Object.groupBy(event.split('\n').map((l) => {
         const [type, data] = /(data|id|type): (.*)/.exec(l)?.slice(1, 3) ?? [];
         return { type, data };
       }), ({ type }) => type);
       const data = eventTypes['data']?.map(({ data }) => data)?.join('\n') ?? '';
-      const id = eventTypes['id']?.findLast(() => true)?.data;
       // Others are unnecessary.
-      const actualData = { data: JSON.parse(data), id };
-      return actualData;
+      const actualData = await compactVerify(data, serverKeyToValidate, { algorithms: ['ML-DSA-44'] });
+      const decoder = new TextDecoder('utf-8');
+      const payload = decoder.decode(actualData.payload);
+      return JSON.parse(payload);
     }
     catch (e) {
       return {
@@ -241,6 +242,9 @@ export class ValidatedAPIService extends APIService {
         }).then(this.discardValidation);
         const stream = resp.body?.pipeThrough(new TextDecoderStream());
         const reader = stream?.getReader();
+        const hostname = new URL(url).host;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const [_, serverKeyToValidate] = await this.keyManager.getKeysForServer(hostname);
         while (true) {
           console.log('reading');
           const maybeEvent = await Promise.any([
@@ -251,7 +255,7 @@ export class ValidatedAPIService extends APIService {
             break; // Breaks out of the listener loop
           }
           // Otherwise it is a stream result.
-          const event = this.parseEvent((maybeEvent as ReadableStreamReadResult<string>).value ?? '');
+          const event = await this.parseEvent((maybeEvent as ReadableStreamReadResult<string>).value ?? '', serverKeyToValidate);
           onEventArrive(event as unknown as DataChangeEvent);
         }
       },
