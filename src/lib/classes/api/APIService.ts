@@ -19,6 +19,9 @@ export abstract class APIService<ResponseLike extends Response = Response> {
   public update(event: DataChangeEvent) {
     console.log(event);
     const { type, data } = event;
+    if (type === 'ping') {
+      return;
+    }
     switch (type) {
       case 'git/pr_count_change': {
         const { newPrCount, name } = data;

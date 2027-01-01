@@ -68,4 +68,9 @@ type AsanaTaskCountUpdate = {
   }
 };
 
-export type DataChangeEvent = GitRepoAdd | GitRepoRemove | GitBranchSwitch | GitBranchSwitch | GitOpenPRChange | AsanaTaskCountUpdate;
+type Ping = {
+  type: 'ping'
+  data: 'pong'
+};
+
+export type DataChangeEvent = Ping | GitRepoAdd | GitRepoRemove | GitBranchSwitch | GitBranchSwitch | GitOpenPRChange | AsanaTaskCountUpdate;
