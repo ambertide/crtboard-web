@@ -55,18 +55,7 @@ export class ValidatedAPIService extends APIService {
       ],
     };
     this.dashboardData['git'] = {
-      repos: [
-        {
-          name: 'beemu',
-          branch: 'feat/done',
-          openPRs: 0,
-        },
-        {
-          name: 'meow',
-          branch: 'chore/cat/meow-meow-added',
-          openPRs: 2,
-        },
-      ],
+      repos: [],
     };
   }
 

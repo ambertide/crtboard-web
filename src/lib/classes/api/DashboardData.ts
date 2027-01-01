@@ -55,7 +55,7 @@ type GitBranchSwitch = {
 type GitOpenPRChange = {
   type: 'git/pr_count_change'
   data: {
-    repoName: string
+    name: string
     newPrCount: number
   }
 };
